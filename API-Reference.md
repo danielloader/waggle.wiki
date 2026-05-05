@@ -211,7 +211,7 @@ The on-disk file does **not** shrink — SQLite reuses freelist pages. Run `VACU
 ## `GET /api/health`
 
 ```json
-{ "ok": true, "listen_addr": "127.0.0.1:4318" }
+{ "ok": true, "listen_addr": "127.0.0.1:4318", "grpc_addr": "127.0.0.1:4317" }
 ```
 
-The UI calls this on startup to learn the real ingest address (used for the OTLP-endpoint hint in the sidebar footer when `--ingest-addr` overrides the default).
+The UI calls this on startup to learn both the real HTTP ingest address and the gRPC ingest address (used for the OTLP-endpoint hints in the sidebar footer when `--ingest-addr` or `--grpc-addr` override the defaults). `grpc_addr` is an empty string when the gRPC listener is disabled (`--grpc-addr=""`).

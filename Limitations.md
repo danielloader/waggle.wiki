@@ -11,9 +11,9 @@ Waggle is a **local development viewer**, not a production observability backend
 
 ## Ingest
 
-- **OTLP/HTTP only** — no gRPC. Use `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` (the OTel SDK default).
-- **No alternate wire protocols.** No Zipkin, no Jaeger Thrift, no Prometheus scrape, no statsd. If you need those, run an OpenTelemetry Collector with the right receivers and have it export to waggle over OTLP/HTTP.
-- **Backpressure is `503` + `Retry-After`** — not a write-ahead disk buffer. Standard OTel exporters retry, but if your producer doesn't, you'll lose batches under pressure. (You should not be hitting backpressure with normal local-development load.)
+- **OTLP only** — both transports are supported (HTTP/protobuf + JSON on `:4318`, gRPC on `:4317`), but no other wire protocols.
+- **No alternate wire protocols.** No Zipkin, no Jaeger Thrift, no Prometheus scrape, no statsd. If you need those, run an OpenTelemetry Collector with the right receivers and have it export to waggle over OTLP.
+- **Backpressure is `503 + Retry-After` (HTTP) or `codes.Unavailable` (gRPC)** — not a write-ahead disk buffer. Standard OTel exporters retry, but if your producer doesn't, you'll lose batches under pressure. (You should not be hitting backpressure with normal local-development load.)
 - **Exponential histograms and Summary metric types are dropped on ingest.** The keys appear in the attribute-key catalog (so autocomplete shows them) but the underlying data point is not stored. Histograms (regular, bucket-style) *are* stored — they unpack into `<name>.p50` / `.p95` / `.p99` / `.sum` / `.count` / `.min` / `.max` fields.
 
 ## Query
@@ -31,7 +31,7 @@ Waggle is a **local development viewer**, not a production observability backend
 
 ## Operations and security
 
-- **No authentication, no TLS termination.** Bind to `127.0.0.1` (the default) or run waggle behind a reverse proxy if you need either. There is no built-in `Authorization` check on `/api/*` or `/v1/*`.
+- **No authentication, no TLS termination.** Bind to `127.0.0.1` (the default) or run waggle behind a reverse proxy if you need either. There is no built-in `Authorization` check on `/api/*`, `/v1/*`, or the gRPC services.
 - **No rate limiting.** Beyond the writer-queue backpressure, there is no per-client throttle.
 - **No alerting, no SLOs, no notebooks.** This is an *exploration* tool, not a monitoring tool. If you want alert rules, dashboards-as-code, on-call paging — Grafana, Honeycomb's triggers, Datadog monitors etc. all do this; waggle does not.
 

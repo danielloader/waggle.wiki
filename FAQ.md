@@ -10,16 +10,12 @@ No. See [[Limitations]] — no auth, no TLS, no replication, no sampling, no ret
 
 ## Can I point my OTel SDK at it directly, or do I need a collector?
 
-Directly. Waggle implements the OTLP/HTTP receiver that the standard OTel SDKs export to by default. The collector is useful if you want to multiplex (send the same data to waggle *and* to your real backend), or if you have a non-OTel producer (Prometheus scrape, Zipkin, statsd) that needs translation — but you don't need a collector to use waggle.
+Directly. Waggle implements both OTLP receivers the standard OTel SDKs export to — gRPC on `:4317` (the SDK default) and HTTP/protobuf + JSON on `:4318`. The collector is useful if you want to multiplex (send the same data to waggle *and* to your real backend), or if you have a non-OTel producer (Prometheus scrape, Zipkin, statsd) that needs translation — but you don't need a collector to use waggle.
 
 ```sh
 export OTEL_SERVICE_NAME=my-service
-export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
 ```
-
-## Why OTLP/HTTP only — no gRPC?
-
-Two reasons. First, HTTP is the path of least resistance for a static-binary tool: no gRPC server, no proto reflection at runtime, no extra deps. Second, HTTP keeps the listener trivially testable from `curl` and the browser, which matters for an interactive dev tool. Most OTel SDKs default to HTTP/protobuf already.
 
 ## How is this different from Jaeger / Tempo / Prometheus / Loki?
 

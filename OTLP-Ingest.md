@@ -1,8 +1,8 @@
 # OTLP Ingest
 
-Waggle accepts OpenTelemetry data over **OTLP/HTTP**, both protobuf and JSON. There is no gRPC ingest.
+Waggle accepts OpenTelemetry data over **OTLP/HTTP** (protobuf + JSON, port 4318) and **OTLP/gRPC** (port 4317). Both transports feed the same Writer pipeline, so any signal received over one transport is indistinguishable from one received over the other.
 
-## Endpoints
+## HTTP endpoints (port 4318)
 
 | Method | Path | Signal | Request body |
 |---|---|---|---|
@@ -19,25 +19,38 @@ The response mirrors the request encoding (proto in, proto out; JSON in, JSON ou
 
 `Content-Encoding: gzip` is supported on inbound requests.
 
+## gRPC services (port 4317)
+
+The standard OTLP collector services are registered on a dedicated `grpc.Server`:
+
+| Service | RPC |
+|---|---|
+| `opentelemetry.proto.collector.trace.v1.TraceService` | `Export` |
+| `opentelemetry.proto.collector.logs.v1.LogsService` | `Export` |
+| `opentelemetry.proto.collector.metrics.v1.MetricsService` | `Export` |
+
+Plaintext only — gRPC TLS is not configured. The server is independent of the HTTP ingest/UI split: it always binds `--grpc-addr` (default `127.0.0.1:4317`). Set `--grpc-addr=""` (or `WAGGLE_GRPC_ADDR=""`) to disable the gRPC listener entirely.
+
 ## Pointing an SDK at it
 
-The OTel SDKs default to `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` and `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`. So in most cases:
+The OTel SDKs default to gRPC, so in most cases the only environment variable you need is the endpoint:
 
 ```sh
 export OTEL_SERVICE_NAME=my-service
-export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-# protocol defaults to http/protobuf — no change needed
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+# protocol defaults to grpc — no change needed
 ```
 
-If your SDK defaults to gRPC, switch to HTTP:
+For HTTP/protobuf:
 
 ```sh
 export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 ```
 
 ## CORS
 
-Both listeners (UI/API and ingest, whether combined or split) send permissive CORS headers:
+Both HTTP listeners (UI/API and ingest, whether combined or split) send permissive CORS headers (gRPC negotiates its own browser story via gRPC-Web — not enabled here):
 
 ```text
 Access-Control-Allow-Origin: *
@@ -51,13 +64,20 @@ That's there so a browser-based OTel exporter can POST to `/v1/*` from a differe
 
 Decoded batches go into a buffered channel (default capacity `1024` batches). A single writer goroutine drains the channel and commits to SQLite in transactions, flushing either when accumulated events reach `2000` or every `50ms`, whichever comes first.
 
-If the channel is full, **the request is rejected with `503 Service Unavailable`** and a `Retry-After: 1` header. Standard OTel exporters retry with exponential backoff, so this is the right contract — no data is silently dropped, but the writer never blocks ingest indefinitely.
+If the channel is full, the response depends on transport:
+
+- **HTTP**: `503 Service Unavailable` with a `Retry-After: 1` header.
+- **gRPC**: `codes.Unavailable` (the OTLP-spec backpressure signal).
+
+Standard OTel exporters retry both with exponential backoff, so this is the right contract — no data is silently dropped, but the writer never blocks ingest indefinitely.
 
 A counter (`Writer.DroppedCount`) tracks rejected batches. It's not exposed on a metrics endpoint today; it's logged at warn level (`"ingest buffer full"`).
 
 > **Note:** in normal local-development load, you should never see backpressure. If you do, you're either running a bulk import (use `cmd/loadgen-bulk` instead, which writes directly to SQLite) or your disk is the bottleneck.
 
 ## Error responses
+
+HTTP:
 
 | Status | When |
 |---|---|
@@ -66,6 +86,14 @@ A counter (`Writer.DroppedCount`) tracks rejected batches. It's not exposed on a
 | `415 Unsupported Media Type` | `Content-Type` is neither `application/x-protobuf` nor `application/json` |
 | `503 Service Unavailable` (with `Retry-After: 1`) | Writer queue is full — exporter should retry |
 | `500 Internal Server Error` | Failure encoding the response (rare) |
+
+gRPC:
+
+| Code | When |
+|---|---|
+| `OK` | Batch accepted into the writer queue |
+| `Unavailable` | Writer queue is full — exporter should retry |
+| (framework defaults) | Decode failures surface through gRPC's own framing/proto-unmarshal layer rather than waggle code |
 
 ## What gets stored
 
@@ -93,4 +121,4 @@ Non-whitelisted `meta.foo` user keys pass through unchanged.
 
 ## Listener layout
 
-By default, ingest and the UI/API share the same HTTP listener on `127.0.0.1:4318`. To bind ingest separately (e.g. on `0.0.0.0` while keeping the UI on localhost), use `--ingest-addr` and `--ui-addr`. See [[Configuration]].
+By default, HTTP ingest and the UI/API share the same listener on `127.0.0.1:4318`, and the gRPC listener binds `127.0.0.1:4317` separately. To bind HTTP ingest on its own address (e.g. on `0.0.0.0` while keeping the UI on localhost), use `--ingest-addr` and `--ui-addr`. The gRPC listener is independent of that split — control it through `--grpc-addr`. See [[Configuration]].

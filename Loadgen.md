@@ -1,6 +1,6 @@
 # Loadgen
 
-Waggle ships with a small OTel client that drives realistic trace, log, and metric traffic at a running instance. It uses the **real** OpenTelemetry Go SDK (`otlptracehttp`, `otlploghttp`, `otlpmetrichttp`) — payloads exercise the same ingest path your services would.
+Waggle ships with a small OTel client that drives realistic trace, log, and metric traffic at a running instance. It uses the **real** OpenTelemetry Go SDK (`otlptracehttp`/`grpc`, `otlploghttp`/`grpc`, `otlpmetrichttp`/`grpc`) — payloads exercise the same ingest path your services would, on either transport (`--protocol http|grpc`).
 
 There are two load generators:
 
@@ -30,8 +30,9 @@ go tool task loadgen -- --help
 
 | Flag | Default | Notes |
 |---|---|---|
-| `--endpoint` | `127.0.0.1:4318` | OTLP/HTTP host:port |
-| `--insecure` | `true` | Use `http://` instead of `https://` |
+| `--endpoint` | `127.0.0.1:4318` (or `:4317` with `--protocol grpc`) | OTLP host:port |
+| `--protocol` | `http` | OTLP transport: `http` or `grpc`. If you keep the default endpoint, switching to `grpc` swaps the port to 4317 automatically. |
+| `--insecure` | `true` | Use `http://` instead of `https://` (HTTP only) / disable TLS (gRPC) |
 | `--rate` | `5.0` | Traces per second (0 disables) |
 | `--logs-rate` | `0` | Log records per second (0 disables) |
 | `--metrics` | `true` | Emit demo metrics |

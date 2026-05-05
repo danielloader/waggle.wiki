@@ -1,12 +1,12 @@
 # Waggle Wiki
 
-**Local OpenTelemetry viewer for development.** Run waggle next to your service, point any OTLP/HTTP exporter at `http://localhost:4318`, and browse a Honeycomb-style trace waterfall, log explorer, metrics browser, and structured query builder in the same tab.
+**Local OpenTelemetry viewer for development.** Run waggle next to your service, point any OTLP exporter at `http://localhost:4318` (HTTP) or `localhost:4317` (gRPC), and browse a Honeycomb-style trace waterfall, log explorer, metrics browser, and structured query builder in the same tab.
 
 A single static Go binary — no CGO, no Docker required, no Node at runtime.
 
 ```sh
 ./waggle
-# point your exporter at http://localhost:4318
+# point your exporter at http://localhost:4318 (HTTP) or localhost:4317 (gRPC)
 ```
 
 ## Pages

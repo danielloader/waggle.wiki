@@ -7,9 +7,10 @@ Every setting has both a flag and an environment variable. **Flags take preceden
 | Flag | Env | Default | Notes |
 |---|---|---|---|
 | `--db-path` | `WAGGLE_DB` | `./waggle.db` | SQLite file path. Created on first run. |
-| `--addr` | `WAGGLE_ADDR` | `127.0.0.1:4318` | Bind address for UI, API, and OTLP ingest (combined). |
-| `--ingest-addr` | `WAGGLE_INGEST_ADDR` | — | Override to split OTLP ingest onto its own listener. |
+| `--addr` | `WAGGLE_ADDR` | `127.0.0.1:4318` | Bind address for UI, API, and OTLP/HTTP ingest (combined). |
+| `--ingest-addr` | `WAGGLE_INGEST_ADDR` | — | Override to split OTLP/HTTP ingest onto its own listener. |
 | `--ui-addr` | `WAGGLE_UI_ADDR` | — | Override to split the UI + API onto its own listener. |
+| `--grpc-addr` | `WAGGLE_GRPC_ADDR` | `127.0.0.1:4317` | Bind address for OTLP/gRPC ingest. Independent of the HTTP split. Empty string disables. |
 | `--no-open-browser` | `WAGGLE_NO_OPEN` | `false` | Skip the browser auto-open on startup. |
 | `--retention` | `WAGGLE_RETENTION` | `24h` | Drop data older than this. Go duration; `0` disables. |
 | `--log-level` | `WAGGLE_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`. |
@@ -22,7 +23,7 @@ Every setting has both a flag and an environment variable. **Flags take preceden
 
 ## Listener layout
 
-The default `--addr 127.0.0.1:4318` binds **one** HTTP listener that serves everything:
+The default `--addr 127.0.0.1:4318` binds **one** HTTP listener that serves everything HTTP:
 
 | Path prefix | Handler |
 |---|---|
@@ -30,21 +31,24 @@ The default `--addr 127.0.0.1:4318` binds **one** HTTP listener that serves ever
 | `/api/*` | JSON API consumed by the UI |
 | `/` | Embedded React UI |
 
-This is the simplest setup and is what most users want — one URL to point exporters at, the same URL to open in a browser.
+A second listener — the OTLP/gRPC server — runs in parallel on `--grpc-addr` (default `127.0.0.1:4317`). It is independent of the HTTP split: changing `--ingest-addr` does not move it. Set `--grpc-addr=""` to turn it off.
+
+This default setup is what most users want — one URL to point HTTP exporters at, one to point gRPC exporters at, the same `--addr` URL to open in a browser.
 
 ### Splitting ingest from UI
 
-If you want OTLP ingest reachable over the network but the UI bound to localhost only — set both override flags:
+If you want OTLP/HTTP ingest reachable over the network but the UI bound to localhost only — set both override flags:
 
 ```sh
 waggle \
   --ingest-addr 0.0.0.0:4318 \
-  --ui-addr     127.0.0.1:9000
+  --ui-addr     127.0.0.1:9000 \
+  --grpc-addr   0.0.0.0:4317
 ```
 
-When `--ingest-addr` and `--ui-addr` differ, waggle binds **two** HTTP listeners. Both still get the same CORS headers; the UI calls `/api/health` on startup to learn the real ingest address (used for the "OTLP endpoint" hint in the sidebar).
+When `--ingest-addr` and `--ui-addr` differ, waggle binds **two** HTTP listeners. Both still get the same CORS headers; the UI calls `/api/health` on startup to learn the real HTTP ingest address and the gRPC address (used for the "OTLP endpoint" hint in the sidebar).
 
-If only one of the override flags is set, the other one falls back to `--addr`.
+If only one of the HTTP override flags is set, the other one falls back to `--addr`. The gRPC address is always controlled by `--grpc-addr` independently.
 
 ## Retention
 

@@ -22,10 +22,10 @@ go tool task dev
 
 This starts both:
 
-- **Go** with hot reload on `127.0.0.1:4318` via `air -c .air.toml`.
+- **Go** with hot reload on `127.0.0.1:4318` (HTTP) and `127.0.0.1:4317` (gRPC) via `air -c .air.toml`.
 - **Vite dev server** on `127.0.0.1:5173`, proxying `/v1` and `/api` to the Go server.
 
-Open http://localhost:5173 for the UI with HMR. The OTLP ingest is still on `:4318`; point exporters there.
+Open http://localhost:5173 for the UI with HMR. The OTLP ingest is still on `:4318` (HTTP) and `:4317` (gRPC); point exporters there.
 
 ## Tasks
 
@@ -59,10 +59,10 @@ cmd/
 internal/
   api/           # JSON API for the UI (/api/*)
   config/        # Flag + env parsing
-  ingest/        # OTLP/HTTP decode + buffered writer + tee
+  ingest/        # OTLP/HTTP decode + OTLP/gRPC handler + buffered writer + tee
   otlp/          # OTLP -> internal model transform
   query/         # Structured query builder (validates + compiles to SQL)
-  server/        # HTTP wiring (ingest + UI/API listeners)
+  server/        # HTTP + gRPC wiring (ingest + UI/API listeners)
   store/         # Storage seam + SQLite implementation (schema, queries)
   ui/            # Embedded React build (//go:embed all:dist)
 ui/              # Vite + React + TanStack Router + Tailwind source
@@ -82,7 +82,7 @@ docs/            # Screenshots + benchmark.md (source-of-truth perf numbers)
 
 ## Testing
 
-Go tests live next to source (`*_test.go`). The end-to-end ingest tests under `internal/ingest/e2e_*_test.go` spin up a real OTLP/HTTP listener, push fixture payloads through, and assert on what landed in SQLite — that's the integration suite. There are also SDK-driven tests using the real OTel Go SDK (`sdk_integration_test.go`, `sdk_varied_test.go`).
+Go tests live next to source (`*_test.go`). The end-to-end ingest tests under `internal/ingest/e2e_*_test.go` spin up a real OTLP/HTTP listener, push fixture payloads through, and assert on what landed in SQLite — that's the integration suite. There are also SDK-driven tests using the real OTel Go SDK (`sdk_integration_test.go`, `sdk_varied_test.go`, and `sdk_grpc_integration_test.go` for the gRPC transport).
 
 For UI changes, run the Vite dev server (`go tool task dev`) and click through the relevant flow. There's no headless-browser suite; UI tests are `npm test`-driven where present.
 
@@ -112,7 +112,7 @@ The CI workflow runs the build + tests on every PR. See `.github/workflows/`.
 
 - **`--dev` exposes `/debug/pprof/*`** — block + mutex profiles enabled. Helpful for chasing writer-loop stalls.
 - **The writer logs `"writeBatch failed"` with the event count** if a transaction fails — usually means a schema mismatch or a malformed attributes JSON; the `internal/otlp` transformer is supposed to make that impossible, so it's a bug to investigate.
-- **`/api/health`** returns `{"ok": true, "listen_addr": "..."}` — quick liveness check.
+- **`/api/health`** returns `{"ok": true, "listen_addr": "...", "grpc_addr": "..."}` — quick liveness check.
 
 ## License
 

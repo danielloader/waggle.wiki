@@ -19,7 +19,7 @@ The binary auto-opens `http://localhost:4318` in your default browser. Pass `--n
 Images are published to GitHub Container Registry, multi-arch (amd64 / arm64).
 
 ```sh
-docker run --rm -p 4318:4318 -v $(pwd)/data:/data \
+docker run --rm -p 4318:4318 -p 4317:4317 -v $(pwd)/data:/data \
   ghcr.io/danielloader/waggle:latest
 ```
 
@@ -45,41 +45,52 @@ go install github.com/danielloader/waggle/cmd/waggle@latest
 waggle
 ```
 
-This skips the Vite UI build, so the binary serves the OTLP/HTTP ingest endpoints and the `/api/*` surface, but `/` returns *"UI not built"*. Useful for agent-style deployments where only ingest + API are needed.
+This skips the Vite UI build, so the binary serves the OTLP ingest endpoints (HTTP + gRPC) and the `/api/*` surface, but `/` returns *"UI not built"*. Useful for agent-style deployments where only ingest + API are needed.
 
 ## First run
 
 ```sh
 $ ./waggle
 time=… level=INFO msg="ui/api listening" addr=127.0.0.1:4318
+time=… level=INFO msg="grpc listening"   addr=127.0.0.1:4317
 ```
 
 By default waggle:
 
-- Listens on `127.0.0.1:4318` for **everything** — UI, API, and OTLP/HTTP ingest on the same port.
+- Listens on `127.0.0.1:4318` for UI, API, and OTLP/HTTP ingest on the same port.
+- Listens on `127.0.0.1:4317` for OTLP/gRPC ingest on a separate port.
 - Stores data in `./waggle.db` (a SQLite database in the current directory).
 - Drops events older than **24h** every 10 minutes.
 - Auto-opens a browser to the UI.
 
 ## Point an exporter at it
 
-OpenTelemetry SDK defaults Just Work. Set the standard OTel environment variables on the service you're instrumenting:
+OpenTelemetry SDK defaults Just Work — the SDK default is gRPC, so just set the endpoint:
+
+```sh
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+export OTEL_SERVICE_NAME=my-service
+```
+
+For HTTP/protobuf instead:
 
 ```sh
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
-export OTEL_SERVICE_NAME=my-service
 ```
 
 Waggle accepts both **protobuf** and **JSON** OTLP/HTTP payloads on the same endpoints — content-type negotiation is automatic.
 
 | Endpoint | Signal |
 |---|---|
-| `POST /v1/traces` | spans |
-| `POST /v1/logs` | log records |
-| `POST /v1/metrics` | metrics |
+| `POST /v1/traces` (HTTP) | spans |
+| `POST /v1/logs` (HTTP) | log records |
+| `POST /v1/metrics` (HTTP) | metrics |
+| `TraceService.Export` (gRPC) | spans |
+| `LogsService.Export` (gRPC) | log records |
+| `MetricsService.Export` (gRPC) | metrics |
 
-There is no gRPC ingest. See [[OTLP Ingest|OTLP-Ingest]] for details.
+See [[OTLP Ingest|OTLP-Ingest]] for backpressure semantics and the full transport table.
 
 ## See some data
 
