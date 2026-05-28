@@ -9,7 +9,7 @@ This is **not** the OTLP ingest API. For ingest, see [[OTLP Ingest|OTLP-Ingest]]
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | Liveness + the listen address used by the UI footer |
-| GET | `/api/services` | List services with span / error counts |
+| GET | `/api/services` | List services in a dataset (`?dataset=spans\|logs\|metrics`) with row / error counts |
 | GET | `/api/traces` | List trace summaries (root span per trace) |
 | GET | `/api/traces/{traceID}` | Full trace detail — all spans + resources |
 | GET | `/api/fields` | Attribute-key catalog (for the field picker) |
@@ -60,15 +60,19 @@ The query is recorded in `query_history` on success (deduplicated by AST hash, t
 
 ## `GET /api/services`
 
+| Param | Default | Meaning |
+|---|---|---|
+| `dataset` | `spans` | `spans`, `logs`, or `metrics` — which signal to list services for |
+
 ```json
 {
   "services": [
-    { "service": "api-gateway", "span_count": 41203, "error_count": 84, "error_rate": 0.0020 }
+    { "service": "api-gateway", "event_count": 41203, "error_count": 84, "error_rate": 0.0020 }
   ]
 }
 ```
 
-The error-rate query joins span counts with `status_code = 2` counts, scoped to the service. Used by the UI's service selector.
+`event_count` is the service's row count in the requested dataset (spans/logs from `events`, metrics from `metric_events`). `error_count` / `error_rate` are span-only (`status_code = 2`) and stay zero for the log and metric datasets. Used by the UI's service selector, which lists services for the dataset currently being queried.
 
 ## `GET /api/traces`
 
