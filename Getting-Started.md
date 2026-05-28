@@ -4,6 +4,14 @@ Waggle is a single static Go binary. Run it, point an OTel exporter at it, open 
 
 ## Install
 
+### Homebrew (macOS)
+
+```sh
+brew install --cask danielloader/tap/waggle
+```
+
+It's a Cask (a prebuilt binary), so the `--cask` flag is explicit. Linux Homebrew doesn't support casks — Linux users want the [packages](#linux-packages) below.
+
 ### Pre-built binary
 
 Grab a release archive from [Releases](https://github.com/danielloader/waggle/releases), extract, run.
