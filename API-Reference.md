@@ -23,6 +23,8 @@ This is **not** the OTLP ingest API. For ingest, see [[OTLP Ingest|OTLP-Ingest]]
 
 All responses are JSON. Errors are `{"error": "<message>"}` with a 4xx / 5xx status.
 
+> Looking for an agent-facing interface rather than the UI's JSON API? The read-only [[MCP Server|MCP-Server]] is mounted at `/mcp` on the same listener and wraps the same store behind Model Context Protocol tools.
+
 ## `POST /api/query` — the big one
 
 Runs a structured query (the same JSON AST the UI builds — see [[Query Language|Query-Language]]) and returns the results.

@@ -15,6 +15,7 @@ Every setting has both a flag and an environment variable. **Flags take preceden
 | `--retention` | `WAGGLE_RETENTION` | `24h` | Drop data older than this. Go duration; `0` disables. |
 | `--log-level` | `WAGGLE_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`. |
 | `--dev` | — | `false` | Dev mode: skip embedded UI, skip browser open, expose `/debug/pprof/*`. |
+| `--mcp` | `WAGGLE_MCP` | `true` | Serve the read-only MCP endpoint at `/mcp` on the UI listener. See [[MCP Server\|MCP-Server]]. |
 | `--tee` | `WAGGLE_TEE` | — | Mirror incoming log records to this path. `-` = stdout. See [[Tee Logs\|Tee-Logs]]. |
 | `--tee-service` | `WAGGLE_TEE_SERVICE` | — | Comma-separated `service.name` allow-list. Empty = all services. |
 | `--tee-severity` | `WAGGLE_TEE_SEVERITY` | — | Floor: `trace`, `debug`, `info`, `warn`, `error`, `fatal`. |
@@ -29,6 +30,7 @@ The default `--addr 127.0.0.1:4318` binds **one** HTTP listener that serves ever
 |---|---|
 | `/v1/*` | OTLP/HTTP ingest (traces, logs, metrics) |
 | `/api/*` | JSON API consumed by the UI |
+| `/mcp` | Read-only MCP endpoint (when `--mcp`, default on) — see [[MCP Server\|MCP-Server]] |
 | `/` | Embedded React UI |
 
 A second listener — the OTLP/gRPC server — runs in parallel on `--grpc-addr` (default `127.0.0.1:4317`). It is independent of the HTTP split: changing `--ingest-addr` does not move it. Set `--grpc-addr=""` to turn it off.

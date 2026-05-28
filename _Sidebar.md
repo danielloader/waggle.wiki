@@ -4,6 +4,7 @@
 - [[Configuration]]
 - [[UI Guide|UI-Guide]]
 - [[Query Language|Query-Language]]
+- [[MCP Server|MCP-Server]]
 - [[Tee Logs|Tee-Logs]]
 - [[Loadgen]]
 

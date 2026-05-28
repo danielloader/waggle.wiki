@@ -16,6 +16,7 @@ A single static Go binary — no CGO, no Docker required, no Node at runtime.
 - [[Configuration]] — every flag and environment variable.
 - [[UI Guide|UI-Guide]] — the explore page, query builder, trace waterfall, logs tail.
 - [[Query Language|Query-Language]] — JSON AST the UI sends; build the same queries from your own tooling.
+- [[MCP Server|MCP-Server]] — explore your traces, metrics, and logs from Claude and other MCP clients.
 - [[Tee Logs|Tee-Logs]] — mirror incoming log records to a terminal or file.
 - [[Loadgen]] — synthetic OTel traffic for demos and benchmarks.
 
