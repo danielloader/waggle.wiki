@@ -14,6 +14,24 @@ Grab a release archive from [Releases](https://github.com/danielloader/waggle/re
 
 The binary auto-opens `http://localhost:4318` in your default browser. Pass `--no-open-browser` (or set `WAGGLE_NO_OPEN=1`) to suppress that.
 
+### Linux packages
+
+`.deb`, `.rpm`, `.apk`, and Arch `.pkg.tar.zst` packages (amd64 + arm64) are attached to each [release](https://github.com/danielloader/waggle/releases). They install the binary to `/usr/bin/waggle`, with `README`/`LICENSE` under `/usr/share/doc/waggle/`. Packages are **unsigned**, so some installers need an explicit "allow untrusted" flag.
+
+```sh
+# Debian / Ubuntu
+sudo dpkg -i waggle_*_amd64.deb
+
+# Fedora / RHEL / openSUSE
+sudo rpm -i waggle-*.x86_64.rpm        # or: sudo dnf install ./waggle-*.x86_64.rpm
+
+# Alpine (unsigned, hence --allow-untrusted)
+sudo apk add --allow-untrusted waggle_*_x86_64.apk
+
+# Arch
+sudo pacman -U waggle-*-x86_64.pkg.tar.zst
+```
+
 ### Docker
 
 Images are published to GitHub Container Registry, multi-arch (amd64 / arm64).
